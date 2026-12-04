@@ -23,7 +23,7 @@ export default function Gallery({ items, accent, title }) {
                     </div>
                     <div className="md:col-span-5 md:col-start-8">
                       <p className="font-mono text-[11px] uppercase tracking-[0.3em]" style={{ color: accent }}>{g.note.kicker}</p>
-                      <h3 className="mt-4 font-fell text-[clamp(2rem,3.4vw,3.2rem)] font-normal leading-tight text-stone">{g.note.heading}</h3>
+                      <h2 className="mt-4 font-fell text-[clamp(2rem,3.4vw,3.2rem)] font-normal leading-tight text-stone">{g.note.heading}</h2>
                       {g.note.body.map((t, k) => (
                         <p key={k} className="mt-6 max-w-xl text-lg leading-relaxed text-bone/65">{t}</p>
                       ))}

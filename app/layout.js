@@ -3,27 +3,31 @@ import "./globals.css";
 import Nav from "@/components/Nav";
 import Footer from "@/components/Footer";
 import SmoothScroll from "@/components/SmoothScroll";
+import { SITE, SITE_NAME, SITE_DESCRIPTION, JsonLd, jsonLd, personLd, websiteLd } from "@/lib/seo";
 
 const metal = Metal_Mania({ weight: "400", subsets: ["latin"], variable: "--font-metal", display: "swap" });
 const body = Inter_Tight({ subsets: ["latin"], variable: "--font-body", display: "swap" });
 // Secondary headings and accents
-const fell = IM_Fell_English_SC({ weight: "400", subsets: ["latin"], variable: "--font-fell", display: "swap" });
+const fell = IM_Fell_English_SC({ weight: "400", subsets: ["latin"], variable: "--font-fell", display: "swap", preload: false });
 const code = JetBrains_Mono({ subsets: ["latin"], variable: "--font-code", display: "swap" });
 // Penumbra's own wordmark font, used only for its name
 // SykoNova's wordmark font, used only for its name
-const sykonova = Orbitron({ weight: "500", subsets: ["latin"], variable: "--font-sykonova", display: "swap" });
+const sykonova = Orbitron({ weight: "500", subsets: ["latin"], variable: "--font-sykonova", display: "swap", preload: false });
 // Galaxy Planner's wordmark font, used only for its name
-const galaxy = Syncopate({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-galaxy", display: "swap" });
-const penumbra = Cormorant_Garamond({ weight: "300", subsets: ["latin"], variable: "--font-penumbra", display: "swap" });
+const galaxy = Syncopate({ weight: ["400", "700"], subsets: ["latin"], variable: "--font-galaxy", display: "swap", preload: false });
+const penumbra = Cormorant_Garamond({ weight: "300", subsets: ["latin"], variable: "--font-penumbra", display: "swap", preload: false });
 
 export const metadata = {
-  metadataBase: new URL("https://sykonaught.com"),
-  title: { default: "SykoNaught · Brand, marketing & web", template: "%s · SykoNaught" },
-  description:
-    "SykoNaught: brand, marketing and web for games and the studios behind them, plus experiments in games, real-time visuals and AI.",
-  openGraph: { type: "website", siteName: "SykoNaught", url: "https://sykonaught.com" },
-  twitter: { card: "summary_large_image", creator: "@sykonaught_x" },
-  icons: { icon: "/favicon.png" },
+  metadataBase: new URL(SITE),
+  title: { default: `${SITE_NAME} · Brand, marketing & web`, template: `%s · ${SITE_NAME}` },
+  description: SITE_DESCRIPTION,
+  applicationName: SITE_NAME,
+  authors: [{ name: SITE_NAME, url: SITE }],
+  creator: SITE_NAME,
+  publisher: SITE_NAME,
+  robots: { index: true, follow: true, googleBot: { index: true, follow: true, "max-image-preview": "large", "max-video-preview": -1 } },
+  icons: { icon: "/favicon.png", apple: "/favicon.png" },
+  formatDetection: { telephone: false, email: false, address: false },
 };
 
 export const viewport = { themeColor: "#070707" };
@@ -35,6 +39,7 @@ export default function RootLayout({ children }) {
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:bg-bone focus:px-4 focus:py-2 focus:text-void">
           Skip to content
         </a>
+        <JsonLd data={jsonLd([personLd, websiteLd])} />
         <SmoothScroll />
         <Nav />
         <main id="main">{children}</main>

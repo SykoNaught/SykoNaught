@@ -6,6 +6,9 @@ import Marquee from "@/components/Marquee";
 import Reveal from "@/components/Reveal";
 import Link from "next/link";
 import { featured, more, getProject } from "@/lib/projects";
+import { pageMeta } from "@/lib/seo";
+
+export const metadata = pageMeta({ path: "/" });
 
 export default function Home() {
   return (

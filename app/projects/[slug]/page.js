@@ -7,6 +7,7 @@ import LazyVideo from "@/components/LazyVideo";
 import { projects, getProject, nextProject } from "@/lib/projects";
 import ProjectTitle from "@/components/ProjectTitle";
 import Gallery from "@/components/Gallery";
+import { SITE, PERSON_ID, pageMeta, JsonLd, jsonLd } from "@/lib/seo";
 
 export function generateStaticParams() {
   return projects.map((p) => ({ slug: p.slug }));
@@ -16,7 +17,48 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const p = getProject(slug);
   if (!p) return {};
-  return { title: p.title, description: p.summary, openGraph: { images: [p.cover] } };
+  const cover = p.gallery.find((g) => g.src === p.cover);
+  return pageMeta({
+    title: p.title,
+    description: p.description ?? p.summary,
+    path: `/projects/${p.slug}`,
+    type: "article",
+    image: { url: p.cover, alt: cover?.alt ?? `${p.title} by SykoNaught` },
+  });
+}
+
+// Structured data: the project as a CreativeWork, plus breadcrumbs. Client work
+// for Vast Games is credited to the studio, with SykoNaught as a contributor.
+function projectLd(p) {
+  const url = `${SITE}/projects/${p.slug}`;
+  const studio = p.client ? { "@type": "Organization", name: p.client, url: "https://vastgamesstudio.com" } : null;
+  return jsonLd([
+    {
+      "@type": p.slug === "sykonova" ? "VideoGame" : "CreativeWork",
+      "@id": `${url}#work`,
+      name: p.title,
+      headline: p.title,
+      description: p.description ?? p.summary,
+      abstract: p.summary,
+      url,
+      image: [`${SITE}${p.cover}`, ...p.gallery.filter((g) => !g.note).slice(0, 4).map((g) => `${SITE}${g.src}`)],
+      dateCreated: p.year,
+      genre: p.kicker,
+      keywords: [...p.tags, ...p.role].join(", "),
+      inLanguage: "en",
+      sameAs: p.links.map((l) => l.href),
+      ...(studio ? { creator: studio, contributor: { "@id": PERSON_ID } } : { creator: { "@id": PERSON_ID } }),
+      isPartOf: { "@id": `${SITE}/#website` },
+    },
+    {
+      "@type": "BreadcrumbList",
+      itemListElement: [
+        { "@type": "ListItem", position: 1, name: "Home", item: SITE },
+        { "@type": "ListItem", position: 2, name: "Projects", item: `${SITE}/projects` },
+        { "@type": "ListItem", position: 3, name: p.title, item: url },
+      ],
+    },
+  ]);
 }
 
 export default async function ProjectPage({ params }) {
@@ -27,6 +69,7 @@ export default async function ProjectPage({ params }) {
 
   return (
     <article>
+      <JsonLd data={projectLd(p)} />
       <header className="relative h-[100svh] min-h-[640px] overflow-hidden">
         {p.video ? (
           <LazyVideo className="!absolute inset-0 h-full w-full" src={p.video} srcSmall={p.videoSmall} poster={p.poster} posterUnoptimized={p.posterRaw} priority />
