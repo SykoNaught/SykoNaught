@@ -20,7 +20,8 @@ export default function Home() {
       <section className="mx-auto max-w-[1600px] px-6 py-32 md:px-10 md:py-48" aria-labelledby="more-heading">
         <Reveal className="mb-14 flex items-end justify-between gap-6">
           <h2 id="more-heading" className="font-fell text-[clamp(2.6rem,6vw,5.5rem)] font-normal leading-none">
-            More <span className="text-blood">from the forge</span>
+            <span className="mb-[0.12em] block text-[0.42em] leading-none text-blood">More</span>
+            from the forge
           </h2>
           <Link href="/projects" className="hidden font-mono text-[11px] uppercase tracking-[0.3em] text-smoke transition-colors hover:text-stone md:block">All projects &#8599;</Link>
         </Reveal>

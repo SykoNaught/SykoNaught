@@ -1,19 +1,32 @@
+import Image from "next/image";
 import Link from "next/link";
 import ProjectTitle from "@/components/ProjectTitle";
 
-// A plain list of smaller projects.
+// The smaller projects as wide cards, side by side: the project's art with its
+// wordmark over a dark fade, then what it is and the year.
 export default function MoreWork({ projects }) {
   return (
-    <ul className="border-t border-white/10">
+    <ul className="grid gap-6 md:grid-cols-2">
       {projects.map((p) => (
         <li key={p.slug}>
-          <Link href={`/projects/${p.slug}`} className="group grid grid-cols-12 items-baseline gap-4 border-b border-white/10 py-8 transition-colors duration-500 hover:bg-white/[0.02] md:py-10">
-            <span className="col-span-12 text-[clamp(1.8rem,3.4vw,3.2rem)] font-display font-normal leading-none tracking-normal text-bone/90 transition-all duration-500 ease-out-expo group-hover:translate-x-3 group-hover:text-stone md:col-span-6"><ProjectTitle project={p} sizes="40vw" /></span>
-            <span className="col-span-8 font-mono text-[11px] uppercase tracking-[0.25em] text-smoke md:col-span-4">{p.kicker}</span>
-            <span className="col-span-4 flex items-baseline justify-end gap-3 font-mono text-[11px] text-smoke md:col-span-2">
-              {p.year}
-              <span className="text-bone/40 transition-all duration-500 ease-out-expo group-hover:translate-x-1 group-hover:text-ember">&rarr;</span>
-            </span>
+          <Link
+            href={`/projects/${p.slug}`}
+            className="group relative block aspect-[16/10] overflow-hidden rounded-[4px] border border-white/[0.08] bg-[#0b0b0b] transition-colors duration-500 hover:border-white/20 focus-visible:border-white/30"
+          >
+            <Image src={p.cover} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" unoptimized={p.coverRaw} className="object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-void/95 via-void/55 to-void/10" />
+            <div className="absolute inset-x-6 bottom-6 flex items-end justify-between gap-4 md:inset-x-8 md:bottom-7">
+              <div>
+                <h3 className="text-[clamp(1.8rem,3.6vw,3.4rem)] font-display font-normal leading-none tracking-normal text-stone">
+                  <ProjectTitle project={p} sizes="40vw" />
+                </h3>
+                <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.25em] text-smoke">{p.kicker}</p>
+              </div>
+              <span className="flex shrink-0 items-baseline gap-3 font-mono text-[11px] text-smoke">
+                {p.year}
+                <span className="text-bone/40 transition-all duration-500 ease-out-expo group-hover:translate-x-1 group-hover:text-ember">&rarr;</span>
+              </span>
+            </div>
           </Link>
         </li>
       ))}
