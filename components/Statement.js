@@ -52,7 +52,7 @@ function Word({ w, i, start, span, p, sparks }) {
     const cs = 0.6 + 0.4 * h; // char strength
     const tw = 9 + 11 * h; // char trail width (% of the word)
     const edge = mix(mix(final, "#120c0a", cs), "#ff6a1f", h); // char at rest, hot orange while burning
-    const ember = h > 0.01 ? emberLive : emberStill;
+    const ember = h > 0.002 ? emberLive : emberStill;
     return d > 0
       ? `${ember}, linear-gradient(90deg, ${final} ${f - 6 - tw}%, ${mix(final, "#3a2a24", cs)} ${f - 6 - tw * 0.4}%, ${mix(final, "#120c0a", cs)} ${f - 5}%, ${edge} ${f - 1}%, #a39d96 ${f + 8}%)`
       : `${ember}, linear-gradient(90deg, ${final} ${f - 3}%, ${edge} ${f + 1}%, ${mix("#a39d96", "#120c0a", cs)} ${f + 6}%, ${mix("#a39d96", "#3a2a24", cs)} ${f + 6 + tw * 0.4}%, #a39d96 ${f + 6 + tw}%)`;
@@ -61,7 +61,7 @@ function Word({ w, i, start, span, p, sparks }) {
   // shrinks away as it cools.
   const bandSize = useTransform(heat, (h) => `${22 * h}% 100%, 100% 100%`);
   const bandPos = useTransform([front, heat, dir], ([f, h, d]) =>
-    `${h > 0.01 ? (f - (d > 0 ? 13 : 9) * h) / (1 - 0.22 * h) : 0}% 0, 0 0`
+    `${h > 0.002 ? (f - (d > 0 ? 13 : 9) * h) / (1 - 0.22 * h) : 0}% 0, 0 0`
   );
   // What shows: everything left of the ragged edge, a faint 12% of the rest,
   // and when burning back out, the char trail fading off to the right.
@@ -69,7 +69,8 @@ function Word({ w, i, start, span, p, sparks }) {
     `${rag}, linear-gradient(90deg, #000 ${f - 9}%, ${d > 0 ? `transparent ${f - 9}%` : `rgba(0,0,0,${0.45 + 0.3 * h}) ${f}%, transparent ${f + 10 + 16 * h}%`}), linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.12))`
   );
   const maskPos = useTransform(front, (f) => `${(f - 12) / 0.76}% 0, 0 0, 0 0`);
-  const cool = useRef(null);
+  const cool = useRef(null), idle = useRef(0), warming = useRef(false);
+  useEffect(() => () => clearTimeout(idle.current), []);
 
   // Sparks stream off the burn edge as it moves, either way you scroll, so
   // the amount is the same for every stretch of text, however fast you scroll.
@@ -79,10 +80,21 @@ function Word({ w, i, start, span, p, sparks }) {
     if (e1 !== e0 && ref.current) sparks.current?.(ref.current, e0, e1);
     if (f !== prev) dir.set(f > prev ? 1 : -1);
     // Heat up while the edge is inside the word and moving; cool once it stops.
-    if (f > -4 && f < 104) {
-      cool.current?.stop();
-      heat.set(1);
-      cool.current = animate(heat, 0, { duration: 0.55, ease: "easeOut" });
+    // Both ways are eased, so the glow and the char mark left at rest fade in
+    // and out instead of snapping. A tiny creep at the end of the scroll
+    // easing does not count as moving.
+    if (f > -4 && f < 104 && Math.abs(f - prev) > 0.08) {
+      clearTimeout(idle.current);
+      if (!warming.current) {
+        cool.current?.stop();
+        warming.current = true;
+        cool.current = animate(heat, 1, { duration: 0.12, ease: "easeOut" });
+      }
+      idle.current = setTimeout(() => {
+        warming.current = false;
+        cool.current?.stop();
+        cool.current = animate(heat, 0, { duration: 0.9, ease: "easeInOut" });
+      }, 90);
     }
   });
 

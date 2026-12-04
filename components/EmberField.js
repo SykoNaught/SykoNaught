@@ -70,6 +70,24 @@ export default function EmberField({ className = "", obstacle }) {
       return i >= 0 && j >= 0 && i < mw && j < mh && mask[j * mw + i] === 1;
     };
 
+    // Pre-drawn glow sprites, one per temperature step: a small hot core in a
+    // soft halo. Drawing an image per ember is far cheaper than a gradient each.
+    const SPR = [
+      [255, 222, 150], [255, 200, 110], [255, 165, 70], [255, 125, 45], [235, 85, 30], [190, 55, 22], [140, 35, 18],
+    ].map(([r, g, b]) => {
+      const c = document.createElement("canvas"); c.width = c.height = 48;
+      const o = c.getContext("2d");
+      const gr = o.createRadialGradient(24, 24, 0, 24, 24, 24);
+      gr.addColorStop(0, `rgba(255,${Math.min(255, g + 25)},${Math.min(255, b + 25)},1)`);
+      gr.addColorStop(0.1, `rgba(${r},${g},${b},0.95)`);
+      gr.addColorStop(0.24, `rgba(${r},${Math.round(g * 0.85)},${Math.round(b * 0.8)},0.38)`);
+      gr.addColorStop(0.55, `rgba(${r},${Math.round(g * 0.6)},${Math.round(b * 0.5)},0.07)`);
+      gr.addColorStop(1, "rgba(0,0,0,0)");
+      o.fillStyle = gr; o.fillRect(0, 0, 48, 48);
+      c._c = `rgb(${r},${g},${b})`;
+      return c;
+    });
+
     const spawn = (p, initial) => {
       // Most particles are embers; some are slow, wide smoke wisps.
       p.smoke = Math.random() < 0.25;
@@ -79,9 +97,17 @@ export default function EmberField({ className = "", obstacle }) {
       p.vy = -(p.smoke ? 0.3 + Math.random() * 0.4 : 0.7 + Math.random() * 1.75);
       p.life = 0;
       p.max = (p.smoke ? 500 : 320) + Math.random() * 320;
-      p.size = p.smoke ? 18 + Math.random() * 40 : 1.4 + Math.random() * 2.6;
+      // Depth: most embers are small and far (dim, slow), a few are close
+      // (bigger, brighter, softer glow). Gives the field depth instead of a flat layer.
+      const z = Math.random();
+      p.z = z < 0.72 ? 0.35 + z * 0.4 : z < 0.95 ? 0.75 : 1.15;
+      if (!p.smoke) p.vy *= 0.6 + p.z * 0.45;
+      p.size = p.smoke ? 18 + Math.random() * 40 : (0.9 + Math.random() * 1.2) * p.z * 2;
       p.heat = Math.random();
       p.seed = Math.random() * 1000;
+      // Each ember breathes at its own pace, with a rare brief flare.
+      p.fq = 0.6 + Math.random() * 1.8;
+      p.wob = 0.15 + Math.random() * 0.35;
     };
 
     const resize = () => {
@@ -155,6 +181,7 @@ export default function EmberField({ className = "", obstacle }) {
         p.vy += Math.sin(ang) * 0.025 - (p.smoke ? 0.002 : 0.018);
 
         p.vx *= 0.96; p.vy *= 0.985;
+        if (!p.smoke) p.x += Math.sin(p.life * 0.035 * p.fq + p.seed) * p.wob;
 
         // Embers bounce off the letters and slide along them; smoke drifts behind.
         if (mask && !p.smoke && solid(p.x + p.vx, p.y + p.vy)) {
@@ -189,21 +216,31 @@ export default function EmberField({ className = "", obstacle }) {
           ctx.fillStyle = sg;
           ctx.fillRect(p.x - s, p.y - s, s * 2, s * 2);
         } else {
-          const cool = k * (0.6 + p.heat * 0.4);
-          const r = 255, gg = Math.round(190 - cool * 150), b = Math.round(90 - cool * 70);
-          const flick = 0.75 + Math.sin(t * 12 + p.seed) * 0.25;
-          const c = `rgba(${r},${gg},${b},${0.92 * env * flick})`;
-          const s = p.size * (1 - k * 0.5);
-          // A short spark streak along its own motion (drawn fresh each frame,
-          // so nothing smears).
-          fx.strokeStyle = c;
-          fx.lineWidth = s * 0.8;
-          fx.beginPath();
-          fx.moveTo(p.x, p.y);
-          fx.lineTo(p.x - p.vx * 3.5, p.y - p.vy * 3.5);
-          fx.stroke();
+          // Cools as it rises: white-gold to orange to a dull red, then out.
+          const cool = Math.min(1, k * (0.7 + p.heat * 0.5));
+          const spr = SPR[Math.min(SPR.length - 1, Math.floor(cool * SPR.length))];
+          // Slow, soft breathing rather than a strobe.
+          const br = 0.72 + 0.28 * Math.sin(t * p.fq * 2.2 + p.seed) * Math.sin(t * p.fq * 0.9 + p.seed * 1.7);
+          const a = Math.min(1, env * br * (0.7 + p.z * 0.4));
+          if (a < 0.02) continue;
+          const s = p.size * (1 - k * 0.45);
+          const R = s * 4.6; // glow radius around the hot core
+          fx.globalAlpha = a;
+          fx.drawImage(spr, p.x - R, p.y - R, R * 2, R * 2);
+          // A faint tail only when it is really moving.
+          const sp = p.vx * p.vx + p.vy * p.vy;
+          if (sp > 1.4 && p.z > 0.7) {
+            fx.globalAlpha = a * 0.35;
+            fx.strokeStyle = spr._c;
+            fx.lineWidth = s * 0.7;
+            fx.beginPath();
+            fx.moveTo(p.x, p.y);
+            fx.lineTo(p.x - p.vx * 4, p.y - p.vy * 4);
+            fx.stroke();
+          }
         }
       }
+      fx.globalAlpha = 1;
       if (running) raf = requestAnimationFrame(step);
     };
 
