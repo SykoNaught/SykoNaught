@@ -54,8 +54,7 @@ function projectLd(p) {
       "@type": "BreadcrumbList",
       itemListElement: [
         { "@type": "ListItem", position: 1, name: "Home", item: SITE },
-        { "@type": "ListItem", position: 2, name: "Projects", item: `${SITE}/projects` },
-        { "@type": "ListItem", position: 3, name: p.title, item: url },
+        { "@type": "ListItem", position: 2, name: p.title, item: url },
       ],
     },
   ]);
@@ -83,7 +82,7 @@ export default async function ProjectPage({ params }) {
         )}
         <div className="relative mx-auto flex h-full max-w-[1600px] flex-col justify-end px-6 pb-14 md:px-10 md:pb-20">
           <Reveal>
-            <Link href="/projects" className="font-mono text-[11px] uppercase tracking-[0.3em] text-bone/60 transition-colors hover:text-stone">&larr; All projects</Link>
+            <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.3em] text-bone/60 transition-colors hover:text-stone">&larr; Home</Link>
             <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: p.accent }}>
               {p.kicker}{p.client ? ` · ${p.client}` : ""}
             </p>

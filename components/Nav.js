@@ -7,7 +7,7 @@ import { motion } from "motion/react";
 
 // The SN mark links home, so the nav only needs Projects plus the channels
 const links = [
-  { href: "/projects", label: "Projects" },
+  // The projects page is hidden for now: all five projects are on the home page.
   { href: "https://www.youtube.com/@sykonaught", label: "YouTube", external: true },
   { href: "https://www.tiktok.com/@sykonaught", label: "TikTok", external: true },
   { href: "https://x.com/sykonaught_x", label: "X", external: true },
@@ -53,7 +53,7 @@ export default function Nav() {
           {links.map((l, i) => {
             const active = !l.external && (path === l.href || path.startsWith(l.href + "/"));
             return (
-              <li key={l.href} className={`flex items-center ${l.external && !links[i - 1]?.external ? "border-l border-white/15 pl-4 sm:pl-6 md:pl-10" : ""}`}>
+              <li key={l.href} className={`flex items-center ${i > 0 && l.external && !links[i - 1]?.external ? "border-l border-white/15 pl-4 sm:pl-6 md:pl-10" : ""}`}>
                 <Link
                   href={l.href}
                   {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}

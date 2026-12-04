@@ -4,7 +4,6 @@ import Showcase from "@/components/Showcase";
 import MoreWork from "@/components/MoreWork";
 import Marquee from "@/components/Marquee";
 import Reveal from "@/components/Reveal";
-import Link from "next/link";
 import { featured, more, getProject } from "@/lib/projects";
 import { pageMeta } from "@/lib/seo";
 
@@ -23,7 +22,6 @@ export default function Home() {
             <span className="mb-[0.12em] block text-[0.42em] leading-none text-blood">More</span>
             from the forge
           </h2>
-          <Link href="/projects" className="hidden font-mono text-[11px] uppercase tracking-[0.3em] text-smoke transition-colors hover:text-stone md:block">All projects &#8599;</Link>
         </Reveal>
         <MoreWork projects={more} />
       </section>

@@ -5,7 +5,10 @@ const nextConfig = {
   images: { formats: ["image/avif", "image/webp"] },
   async redirects() {
     return [
-      { source: "/work", destination: "/projects", permanent: true },
+      // The projects page is hidden for now (all five projects are on the home
+      // page); its code stays in app/projects/page.js. Temporary, so it can return.
+      { source: "/projects", destination: "/", permanent: false },
+      { source: "/work", destination: "/", permanent: false },
       { source: "/work/:slug", destination: "/projects/:slug", permanent: true },
     ];
   },

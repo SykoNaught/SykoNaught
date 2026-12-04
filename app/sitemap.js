@@ -5,8 +5,7 @@ import { SITE } from "@/lib/seo";
 export default function sitemap() {
   const now = new Date();
   return [
-    { url: SITE, lastModified: now, changeFrequency: "monthly", priority: 1, images: projects.filter((p) => p.featured).map((p) => `${SITE}${p.cover}`) },
-    { url: `${SITE}/projects`, lastModified: now, changeFrequency: "monthly", priority: 0.9, images: projects.map((p) => `${SITE}${p.cover}`) },
+    { url: SITE, lastModified: now, changeFrequency: "monthly", priority: 1, images: projects.map((p) => `${SITE}${p.cover}`) },
     ...projects.map((p) => ({
       url: `${SITE}/projects/${p.slug}`,
       lastModified: now,
