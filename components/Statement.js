@@ -18,10 +18,11 @@ const mix = (a, b, t) => {
   const p = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
   return "#" + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, "0")).join("");
 };
-// Fine noise tinted ember orange, cut to a ragged band (same seed as the
-// edge), laid over the burn line so it reads as glowing specks eating in.
-const EMBER = (seed) =>
-  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='e' x='-60%25' y='-20%25' width='220%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9 0.35' numOctaves='2' result='n'/%3E%3CfeColorMatrix in='n' values='0 0 0 0 1 0 0 0 0 0.45 0 0 0 0 0.12 0 0 0 7 -3.1' result='s'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05 0.12' numOctaves='3' seed='${seed}' result='c'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='c' scale='46' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeComposite in='s' in2='d' operator='in'/%3E%3C/filter%3E%3Crect x='22' y='-20' width='56' height='140' filter='url(%23e)'/%3E%3C/svg%3E")`;
+// A soft, glowing heat band tinted ember orange, cut to the same ragged shape
+// as the edge. The noise is large and blurred so it reads as smouldering
+// patches, not grain, and it slowly shifts (SVG animate) so the burn looks alive.
+const EMBER = (seed, live) =>
+  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='e' x='-60%25' y='-20%25' width='220%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.07 0.045' numOctaves='2' seed='${seed + 40}' result='n'%3E${live ? "%3Canimate attributeName='baseFrequency' values='0.07 0.045;0.095 0.06;0.06 0.05;0.07 0.045' dur='1.6s' repeatCount='indefinite'/%3E" : ""}%3C/feTurbulence%3E%3CfeColorMatrix in='n' values='0 0 0 0 1 0 0 0 0 0.42 0 0 0 0 0.1 0 0 0 3.2 -1.15' result='s'/%3E%3CfeGaussianBlur in='s' stdDeviation='1.6' result='b'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05 0.12' numOctaves='3' seed='${seed}' result='c'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='c' scale='46' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeComposite in='b' in2='d' operator='in'/%3E%3C/filter%3E%3Crect x='22' y='-20' width='56' height='140' filter='url(%23e)'/%3E%3C/svg%3E")`;
 
 
 const MASK_SIZE = "24% 100%, 100% 100%, 100% 100%";
@@ -35,7 +36,9 @@ function Word({ w, i, start, span, p, sparks }) {
   // A ragged burn edge eats across the word: unlit ash ahead, a speckled band
   // of embers at the edge, char just behind it, then the final colour.
   const front = useTransform(k, [0, 1], [-14, 124]);
-  const rag = RAG(i + 3), ember = EMBER(i + 3);
+  // The shifting version only while the word is burning: an animated SVG costs
+  // a repaint every frame, so words at rest use the still one.
+  const rag = RAG(i + 3), emberStill = EMBER(i + 3, false), emberLive = EMBER(i + 3, true);
   // Heat: 1 while the edge is moving, cooling to 0 soon after scrolling stops,
   // so a word left half-burned settles to a plain edge instead of glowing.
   const heat = useMotionValue(0);
@@ -49,6 +52,7 @@ function Word({ w, i, start, span, p, sparks }) {
     const cs = 0.6 + 0.4 * h; // char strength
     const tw = 9 + 11 * h; // char trail width (% of the word)
     const edge = mix(mix(final, "#120c0a", cs), "#ff6a1f", h); // char at rest, hot orange while burning
+    const ember = h > 0.01 ? emberLive : emberStill;
     return d > 0
       ? `${ember}, linear-gradient(90deg, ${final} ${f - 6 - tw}%, ${mix(final, "#3a2a24", cs)} ${f - 6 - tw * 0.4}%, ${mix(final, "#120c0a", cs)} ${f - 5}%, ${edge} ${f - 1}%, #a39d96 ${f + 8}%)`
       : `${ember}, linear-gradient(90deg, ${final} ${f - 3}%, ${edge} ${f + 1}%, ${mix("#a39d96", "#120c0a", cs)} ${f + 6}%, ${mix("#a39d96", "#3a2a24", cs)} ${f + 6 + tw * 0.4}%, #a39d96 ${f + 6 + tw}%)`;

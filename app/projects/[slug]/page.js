@@ -17,13 +17,13 @@ export async function generateMetadata({ params }) {
   const { slug } = await params;
   const p = getProject(slug);
   if (!p) return {};
-  const cover = p.gallery.find((g) => g.src === p.cover);
   return pageMeta({
     title: p.title,
     description: p.description ?? p.summary,
     path: `/projects/${p.slug}`,
     type: "article",
-    image: { url: p.cover, alt: cover?.alt ?? `${p.title} by SykoNaught` },
+    // Branded share card drawn by ./opengraph-image.js
+    image: { url: `/projects/${p.slug}/opengraph-image`, width: 1200, height: 630, alt: `${p.title}: ${p.kicker}, by SykoNaught` },
   });
 }
 

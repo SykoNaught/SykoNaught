@@ -2,7 +2,7 @@
 import { useEffect, useRef } from "react";
 
 // The arrival visual: embers and smoke rising from a low fire glow, drifting
-// through a flow field. The pointer stirs the air. Canvas 2D, no libraries.
+// through a flow field, pushed by a wind that wanders. Canvas 2D, no libraries.
 // It fades in from black and pauses when off-screen or in a hidden tab.
 export default function EmberField({ className = "", obstacle }) {
   const ref = useRef(null);
@@ -19,8 +19,11 @@ export default function EmberField({ className = "", obstacle }) {
     const COUNT = small ? 585 : weak ? 875 : 1500;
     let lastT = 0, slowFrames = 0, sampled = 0, lite = false;
 
-    let w = 0, h = 0, dpr = 1, raf = 0, running = true, t = 0, fade = 0;
-    const mouse = { x: -9999, y: -9999, vx: 0, vy: 0, px: 0, py: 0 };
+    // Random start in the flow field, so each visit begins differently.
+    let w = 0, h = 0, dpr = 1, raf = 0, running = true, t = Math.random() * 1000, fade = 0;
+    // Wind: drifts toward a new random strength and direction every few seconds.
+    const rw = () => (Math.random() * 2 - 1) * 0.018;
+    const wind = { x: rw(), to: rw(), next: 0 };
     const P = [];
 
     // Collision map for the text the embers bump into (the hero wordmark).
@@ -115,7 +118,8 @@ export default function EmberField({ className = "", obstacle }) {
       lastT = now || 0;
       t += 0.016;
       fade = Math.min(1, fade + 0.006);
-      mouse.vx *= 0.9; mouse.vy *= 0.9;
+      if (t > wind.next) { wind.to = rw(); wind.next = t + 4 + Math.random() * 6; }
+      wind.x += (wind.to - wind.x) * 0.004;
 
       // Clear the frame fully each time, so nothing smears behind the embers.
       ctx.globalCompositeOperation = "source-over";
@@ -146,17 +150,9 @@ export default function EmberField({ className = "", obstacle }) {
       for (const p of P) {
         p.life++;
         const ang = flow(p.x, p.y, p.seed);
-        p.vx += Math.cos(ang) * (p.smoke ? 0.02 : 0.035);
+        // sin is centred on zero, so the field has no lean of its own; the wind sets it.
+        p.vx += Math.sin(ang * 1.7) * (p.smoke ? 0.02 : 0.035) + wind.x * (p.smoke ? 0.6 : 1);
         p.vy += Math.sin(ang) * 0.025 - (p.smoke ? 0.002 : 0.018);
-
-        // Stir: push away from the pointer and drag along its motion.
-        const dx = p.x - mouse.x, dy = p.y - mouse.y;
-        const d2 = dx * dx + dy * dy;
-        if (d2 < 32000) {
-          const f = (1 - d2 / 32000);
-          p.vx += (dx / Math.sqrt(d2 + 1)) * f * 0.6 + mouse.vx * f * 0.05;
-          p.vy += (dy / Math.sqrt(d2 + 1)) * f * 0.6 + mouse.vy * f * 0.05;
-        }
 
         p.vx *= 0.96; p.vy *= 0.985;
 
@@ -211,14 +207,6 @@ export default function EmberField({ className = "", obstacle }) {
       if (running) raf = requestAnimationFrame(step);
     };
 
-    const onMove = (e) => {
-      const r = canvas.getBoundingClientRect();
-      const x = e.clientX - r.left, y = e.clientY - r.top;
-      mouse.vx = x - mouse.px; mouse.vy = y - mouse.py;
-      mouse.px = mouse.x = x; mouse.py = mouse.y = y;
-    };
-    const onLeave = () => { mouse.x = mouse.y = -9999; };
-
     const start = () => { if (!running) { running = true; raf = requestAnimationFrame(step); } };
     const stop = () => { running = false; cancelAnimationFrame(raf); };
     // Draw only while at least one pixel of the hero is on screen and the tab is showing.
@@ -234,8 +222,6 @@ export default function EmberField({ className = "", obstacle }) {
     for (let i = 0; i < COUNT; i++) { const p = {}; spawn(p, true); p.life = Math.random() * p.max * 0.8; P.push(p); }
     const onResize = () => { resize(); queueMask(250); };
     window.addEventListener("resize", onResize);
-    window.addEventListener("pointermove", onMove, { passive: true });
-    document.addEventListener("pointerleave", onLeave);
     document.addEventListener("visibilitychange", onVis);
     io.observe(canvas);
     raf = requestAnimationFrame(step);
@@ -244,8 +230,6 @@ export default function EmberField({ className = "", obstacle }) {
       stop(); io.disconnect();
       window.removeEventListener("resize", onResize);
       clearTimeout(maskTimer);
-      window.removeEventListener("pointermove", onMove);
-      document.removeEventListener("pointerleave", onLeave);
       document.removeEventListener("visibilitychange", onVis);
     };
   }, []);
