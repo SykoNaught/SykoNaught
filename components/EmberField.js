@@ -25,6 +25,7 @@ export default function EmberField({ className = "", obstacle }) {
     const rw = () => (Math.random() * 2 - 1) * 0.018;
     const wind = { x: rw(), to: rw(), next: 0 };
     const P = [];
+    const D = []; // streak embers queued for this frame
 
     // Collision map for the text the embers bump into (the hero wordmark).
     // Each letter is drawn into a small offscreen mask, half resolution, in the
@@ -108,6 +109,10 @@ export default function EmberField({ className = "", obstacle }) {
       // Each ember breathes at its own pace, with a rare brief flare.
       p.fq = 0.6 + Math.random() * 1.8;
       p.wob = 0.15 + Math.random() * 0.35;
+      // About a third are the original style: a short bright streak, no halo.
+      p.dash = !p.smoke && Math.random() < 0.35;
+      // Set to 1 when it touches the wordmark, then counts down so it dies off.
+      p.dim = 0;
     };
 
     const resize = () => {
@@ -198,13 +203,18 @@ export default function EmberField({ className = "", obstacle }) {
             p.vx *= 0.9; p.vy *= 0.9;
           }
           if (solid(p.x, p.y)) { p.x += nx * 1.5; p.y += ny * 1.5; }
+          if (!p.dim) p.dim = 1; // touched the letters: start burning out
         } else if (mask && !p.smoke && solid(p.x, p.y)) {
           p.y += 2; // started inside a letter: ease it out underneath
+          if (!p.dim) p.dim = 1;
         }
         p.x += p.vx; p.y += p.vy;
 
+        // An ember that touched the letters fades out over about a second
+        // instead of lingering in the crevices.
+        if (p.dim) p.dim -= 0.022;
         const k = p.life / p.max;
-        if (k >= 1 || p.y < -60 || p.x < -80 || p.x > w + 80) { spawn(p, false); continue; }
+        if (p.dim < 0 || k >= 1 || p.y < -60 || p.x < -80 || p.x > w + 80) { spawn(p, false); continue; }
         const env = Math.sin(Math.PI * k) * fade;
 
         if (p.smoke) {
@@ -221,9 +231,16 @@ export default function EmberField({ className = "", obstacle }) {
           const spr = SPR[Math.min(SPR.length - 1, Math.floor(cool * SPR.length))];
           // Slow, soft breathing rather than a strobe.
           const br = 0.72 + 0.28 * Math.sin(t * p.fq * 2.2 + p.seed) * Math.sin(t * p.fq * 0.9 + p.seed * 1.7);
-          const a = Math.min(1, env * br * (0.7 + p.z * 0.4));
+          const a = Math.min(1, env * br * (0.7 + p.z * 0.4)) * (p.dim || 1);
           if (a < 0.02) continue;
           const s = p.size * (1 - k * 0.45);
+          if (p.dash) {
+            // Original style, drawn in a second pass below so the canvas is not
+            // switching between images and lines for every ember.
+            p._a = Math.min(1, env * (0.75 + Math.sin(t * 12 + p.seed) * 0.25) * 0.92 * (p.dim || 1));
+            p._s = s; p._c = spr._c; D.push(p);
+            continue;
+          }
           const R = s * 4.6; // glow radius around the hot core
           fx.globalAlpha = a;
           fx.drawImage(spr, p.x - R, p.y - R, R * 2, R * 2);
@@ -240,6 +257,17 @@ export default function EmberField({ className = "", obstacle }) {
           }
         }
       }
+      // Streak embers: one stroke each, all together.
+      for (const q of D) {
+        fx.globalAlpha = q._a;
+        fx.strokeStyle = q._c;
+        fx.lineWidth = Math.max(1, q._s * 1.1);
+        fx.beginPath();
+        fx.moveTo(q.x, q.y);
+        fx.lineTo(q.x - q.vx * 3.5, q.y - q.vy * 3.5);
+        fx.stroke();
+      }
+      D.length = 0;
       fx.globalAlpha = 1;
       if (running) raf = requestAnimationFrame(step);
     };
