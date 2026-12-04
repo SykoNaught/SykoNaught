@@ -14,7 +14,10 @@ export default function MoreWork({ projects }) {
             className="group relative block aspect-[16/10] overflow-hidden rounded-[4px] border border-white/[0.08] bg-[#0b0b0b] transition-colors duration-500 hover:border-white/20 focus-visible:border-white/30"
           >
             <Image src={p.cover} alt="" fill sizes="(min-width: 768px) 50vw, 100vw" unoptimized={p.coverRaw} className="object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-void/95 via-void/55 to-void/10" />
+            {/* Dimmed at rest; on hover the dim lifts to full colour, leaving only a
+                bottom fade so the wordmark stays readable. */}
+            <div className="absolute inset-0 bg-void/45 transition-opacity duration-700 ease-out-expo group-hover:opacity-0 group-focus-visible:opacity-0" />
+            <div className="absolute inset-0 bg-gradient-to-t from-void/90 via-void/25 via-45% to-transparent" />
             <div className="absolute inset-x-6 bottom-6 flex items-end justify-between gap-4 md:inset-x-8 md:bottom-7">
               <div>
                 <h3 className="text-[clamp(1.8rem,3.6vw,3.4rem)] font-display font-normal leading-none tracking-normal text-stone">
