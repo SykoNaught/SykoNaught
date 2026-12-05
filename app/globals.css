@@ -120,10 +120,10 @@ body {
   text-shadow: 0 0 40px rgba(177, 34, 34, 0.55), 0 0 90px rgba(177, 34, 34, 0.25);
 }
 
-/* Hero intro. Plain CSS so it starts as soon as the page paints, without
+/* Hero intro (opacity starts at 0.01 so it still counts as a paint). Plain CSS so it starts as soon as the page paints, without
    waiting for JavaScript, and scrolling early can't interrupt it. */
 @keyframes hero-in {
-  from { opacity: 0; filter: blur(14px); transform: translateY(24px); }
+  from { opacity: 0.01; filter: blur(14px); transform: translateY(24px); }
   to { opacity: 1; filter: blur(0); transform: none; }
 }
 .hero-in { animation: hero-in 0.9s cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0s) both; }
@@ -142,3 +142,7 @@ body {
 
 /* Image viewer fade-in */
 @keyframes lb-in { from { opacity: 0; } to { opacity: 1; } }
+/* Page fade (app/template.js). Starts at 0.01, not 0: Chrome ignores anything
+   painted fully transparent, which left Lighthouse with no LCP. */
+@keyframes page-in { from { opacity: 0.01; } to { opacity: 1; } }
+.page-in { animation: page-in 0.6s ease-out both; }

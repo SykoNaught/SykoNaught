@@ -288,11 +288,18 @@ export default function EmberField({ className = "", obstacle }) {
     const onResize = () => { resize(); queueMask(250); };
     window.addEventListener("resize", onResize);
     document.addEventListener("visibilitychange", onVis);
-    io.observe(canvas);
-    raf = requestAnimationFrame(step);
+    // Light the fire once the page has loaded and the browser is idle, so the
+    // first paint and hydration are not competing with the embers.
+    running = false;
+    let idleId = 0;
+    const boot = () => { io.observe(canvas); running = true; raf = requestAnimationFrame(step); };
+    const onLoad = () => { idleId = window.requestIdleCallback ? requestIdleCallback(boot, { timeout: 1200 }) : setTimeout(boot, 200); };
+    if (document.readyState === "complete") onLoad(); else window.addEventListener("load", onLoad, { once: true });
 
     return () => {
       stop(); io.disconnect();
+      window.removeEventListener("load", onLoad);
+      if (window.cancelIdleCallback) cancelIdleCallback(idleId); clearTimeout(idleId);
       window.removeEventListener("resize", onResize);
       clearTimeout(maskTimer);
       document.removeEventListener("visibilitychange", onVis);

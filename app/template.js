@@ -1,11 +1,5 @@
-"use client";
-import { motion } from "motion/react";
-
-// A soft fade between pages. No wipes.
+// A soft fade between pages. No wipes. Plain CSS (see .page-in in globals.css),
+// starting just above zero so the browser still counts the first paint.
 export default function Template({ children }) {
-  return (
-    <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.6, ease: "easeOut" }}>
-      {children}
-    </motion.div>
-  );
+  return <div className="page-in">{children}</div>;
 }
