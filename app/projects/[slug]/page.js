@@ -144,6 +144,8 @@ export default async function ProjectPage({ params }) {
             </div>
           </div>
         </Link>
+        {/* A way home from the bottom, so nobody has to scroll back up */}
+        <Link href="/" className="mt-8 inline-block font-mono text-[11px] uppercase tracking-[0.3em] text-bone/60 transition-colors hover:text-stone">&larr; Home</Link>
       </div>
     </article>
   );
