@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { animate, motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
+import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useTransform } from "motion/react";
 
 // The statement after the hero. It stays pinned while you scroll and burns
 // in word by word: an ember edge runs across each word leaving it charred then
@@ -18,12 +18,37 @@ const mix = (a, b, t) => {
   const p = (c, i) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16);
   return "#" + [0, 1, 2].map((i) => Math.round(p(a, i) + (p(b, i) - p(a, i)) * t).toString(16).padStart(2, "0")).join("");
 };
-// A soft, glowing heat band tinted ember orange, cut to the same ragged shape
-// as the edge. The noise is large and blurred so it reads as smouldering
-// patches, not grain, and it slowly shifts (SVG animate) so the burn looks alive.
+// A soft, glowing heat band tinted ember orange, cut to a ragged shape like
+// the edge. While a word is burning it is alive: two layers of smouldering
+// noise drift past each other (one rising like heat, one rolling sideways),
+// so the dark holes open, close and wander instead of sliding along as one
+// fixed picture, and the ragged tongues at its sides creep upward too. Each
+// noise layer tiles seamlessly, so the drift loops with no seam or restart.
+const svgUrl = (svg) => `url("data:image/svg+xml,${encodeURIComponent(svg).replace(/'/g, "%27")}")`;
+// A noise layer that tiles every 100 units, filled across the whole filter
+// region and, when live, scrolled by one tile per loop (so it never pops).
+const drift = (id, freq, oct, seed, live, dx, dy, dur) =>
+  `<feTurbulence type='fractalNoise' baseFrequency='${freq}' numOctaves='${oct}' seed='${seed}' stitchTiles='stitch' x='0' y='0' width='100' height='100' result='${id}t'/>` +
+  `<feTile in='${id}t' result='${id}f'/>` +
+  `<feOffset in='${id}f' x='0' y='0' width='100' height='100' result='${id}o'>` +
+  (live ? `<animate attributeName='dx' values='0;${dx}' dur='${dur}s' repeatCount='indefinite'/><animate attributeName='dy' values='0;${dy}' dur='${dur}s' repeatCount='indefinite'/>` : "") +
+  `</feOffset><feTile in='${id}o' result='${id}'/>`;
 const EMBER = (seed, live) =>
-  `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cfilter id='e' x='-60%25' y='-20%25' width='220%25' height='140%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.07 0.045' numOctaves='2' seed='${seed + 40}' result='n'%3E${live ? "%3Canimate attributeName='baseFrequency' values='0.07 0.045;0.095 0.06;0.06 0.05;0.07 0.045' dur='1.6s' repeatCount='indefinite'/%3E" : ""}%3C/feTurbulence%3E%3CfeColorMatrix in='n' values='0 0 0 0 1 0 0 0 0 0.42 0 0 0 0 0.1 0 0 0 3.2 -1.15' result='s'/%3E%3CfeGaussianBlur in='s' stdDeviation='1.6' result='b'/%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.05 0.12' numOctaves='3' seed='${seed}' result='c'/%3E%3CfeDisplacementMap in='SourceGraphic' in2='c' scale='46' xChannelSelector='R' yChannelSelector='G' result='d'/%3E%3CfeComposite in='b' in2='d' operator='in'/%3E%3C/filter%3E%3Crect x='22' y='-20' width='56' height='140' filter='url(%23e)'/%3E%3C/svg%3E")`;
-
+  svgUrl(
+    `<svg xmlns='http://www.w3.org/2000/svg' width='100' height='100' viewBox='0 0 100 100' preserveAspectRatio='none'>` +
+      `<filter id='e' filterUnits='userSpaceOnUse' primitiveUnits='userSpaceOnUse' x='-110' y='-110' width='320' height='320'>` +
+      drift("a", "0.07 0.05", 2, seed + 40, live, 0, -100, 1.3) + // rising heat
+      drift("b", "0.09 0.06", 2, seed + 80, live, 100, -100, 2.1) + // rolling across
+      drift("c", "0.05 0.12", 3, seed, live, 0, -100, 2.6) + // the ragged outline, creeping up
+      // Where the two layers overlap the band glows; where both are low a hole
+      // opens. As they drift, holes form, merge and close.
+      `<feComposite in='a' in2='b' operator='arithmetic' k2='0.55' k3='0.45' result='n'/>` +
+      `<feColorMatrix in='n' values='0 0 0 0 1 0 0 0 0 0.42 0 0 0 0 0.1 0 0 0 4.6 -1.8' result='s'/>` +
+      `<feGaussianBlur in='s' stdDeviation='1.6' result='g'/>` +
+      `<feDisplacementMap in='SourceGraphic' in2='c' scale='46' xChannelSelector='R' yChannelSelector='G' result='d'/>` +
+      `<feComposite in='g' in2='d' operator='in'/>` +
+      `</filter><rect x='22' y='-20' width='56' height='140' filter='url(#e)'/></svg>`
+  );
 
 const MASK_SIZE = "24% 100%, 100% 100%, 100% 100%";
 
@@ -39,8 +64,8 @@ function Word({ w, i, start, span, p, sparks }) {
   // The shifting version only while the word is burning: an animated SVG costs
   // a repaint every frame, so words at rest use the still one.
   const rag = RAG(i + 3), emberStill = EMBER(i + 3, false), emberLive = EMBER(i + 3, true);
-  // Heat: 1 while the edge is moving, cooling to 0 soon after scrolling stops,
-  // so a word left half-burned settles to a plain edge instead of glowing.
+  // Heat: high while the edge is moving, dying down as it slows and cooling to
+  // 0 once it stops, so a word left half-burned settles to a plain edge.
   const heat = useMotionValue(0);
   // Which way the edge last moved: 1 burning in (scrolling down), -1 burning
   // back out (scrolling up). The hot trail always sits behind the moving edge.
@@ -69,8 +94,32 @@ function Word({ w, i, start, span, p, sparks }) {
     `${rag}, linear-gradient(90deg, #000 ${f - 9}%, ${d > 0 ? `transparent ${f - 9}%` : `rgba(0,0,0,${0.45 + 0.3 * h}) ${f}%, transparent ${f + 10 + 16 * h}%`}), linear-gradient(rgba(0,0,0,0.12), rgba(0,0,0,0.12))`
   );
   const maskPos = useTransform(front, (f) => `${(f - 12) / 0.76}% 0, 0 0, 0 0`);
-  const cool = useRef(null), idle = useRef(0), warming = useRef(false);
-  useEffect(() => () => clearTimeout(idle.current), []);
+  // Heat follows how fast the edge is moving, so as your scroll eases to a
+  // stop the glow dies down with it and then cools off gently, instead of
+  // staying full until a timer switches it off. A small per-word loop runs
+  // only while the word is warm.
+  const raf = useRef(0), last = useRef(null);
+  useEffect(() => () => cancelAnimationFrame(raf.current), []);
+  const step = (now) => {
+    const f = front.get(), l = last.current;
+    const dt = Math.min(0.05, Math.max(0.001, (now - l.t) / 1000));
+    last.current = { f, t: now };
+    // Full heat from about a word's width per 1.6s of edge travel; a slow
+    // creep at the end of the scroll easing only smoulders.
+    const speed = f > -4 && f < 104 ? Math.abs(f - l.f) / dt : 0;
+    const target = Math.min(1, speed / 60);
+    const h = heat.get();
+    // Catches quickly, cools slowly.
+    const next = h + (target - h) * (1 - Math.exp(-(target > h ? 25 : 2.4) * dt));
+    if (target === 0 && next < 0.003) {
+      heat.set(0);
+      raf.current = 0;
+      last.current = null;
+      return;
+    }
+    heat.set(next);
+    raf.current = requestAnimationFrame(step);
+  };
 
   // Sparks stream off the burn edge as it moves, either way you scroll, so
   // the amount is the same for every stretch of text, however fast you scroll.
@@ -79,22 +128,9 @@ function Word({ w, i, start, span, p, sparks }) {
     const e0 = Math.min(1, Math.max(0, prev / 100)), e1 = Math.min(1, Math.max(0, f / 100));
     if (e1 !== e0 && ref.current) sparks.current?.(ref.current, e0, e1);
     if (f !== prev) dir.set(f > prev ? 1 : -1);
-    // Heat up while the edge is inside the word and moving; cool once it stops.
-    // Both ways are eased, so the glow and the char mark left at rest fade in
-    // and out instead of snapping. A tiny creep at the end of the scroll
-    // easing does not count as moving.
-    if (f > -4 && f < 104 && Math.abs(f - prev) > 0.08) {
-      clearTimeout(idle.current);
-      if (!warming.current) {
-        cool.current?.stop();
-        warming.current = true;
-        cool.current = animate(heat, 1, { duration: 0.12, ease: "easeOut" });
-      }
-      idle.current = setTimeout(() => {
-        warming.current = false;
-        cool.current?.stop();
-        cool.current = animate(heat, 0, { duration: 0.9, ease: "easeInOut" });
-      }, 90);
+    if (!raf.current && f > -4 && f < 104 && f !== prev) {
+      last.current = { f: prev, t: performance.now() - 16 };
+      raf.current = requestAnimationFrame(step);
     }
   });
 
@@ -205,7 +241,9 @@ export default function Statement() {
   const ref = useRef(null);
   const sparks = useRef(null);
   const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end end"] });
-  const smooth = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: 0.4, restDelta: 0.0005 });
+  // The spring eases the burn edge to a stop. Its rest point is tiny, so it
+  // settles all the way instead of snapping the last bit of the edge forward.
+  const smooth = useSpring(scrollYProgress, { stiffness: 160, damping: 32, mass: 0.4, restDelta: 0.00001, restSpeed: 0.0001 });
   const p = useTransform(smooth, [0.02, 0.96], [0, 1]);
   const bar = useTransform(p, [0, 1], [0, 1]);
   const cue = useTransform(p, [0.85, 1], [1, 0]);
