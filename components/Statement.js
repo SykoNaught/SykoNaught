@@ -202,27 +202,33 @@ function Sparks({ api }) {
     api.current = (el, e0, e1) => {
       const cr = c.getBoundingClientRect();
       const r = el.getBoundingClientRect();
-      // e1 is where the edge is now; dx is how far it moved (in either direction).
-      const edge = r.left - cr.left + e1 * r.width, dx = Math.abs(e1 - e0) * r.width;
+      // The edge moved from e0 to e1 since the last frame (in either
+      // direction). On a fast scroll that can be most of the word in one
+      // frame, so sparks are born anywhere along the stretch it just crossed,
+      // not only where it landed: the whole word sparks, not just its ends.
+      // The ones further back are a frame or two older, as if born earlier.
+      const x0 = r.left - cr.left + e0 * r.width, x1 = r.left - cr.left + e1 * r.width, dx = Math.abs(x1 - x0);
+      const along = () => { const t = Math.random(); return { x: x0 + (x1 - x0) * t, age: Math.round((1 - t) * Math.min(3, dx / 40)) }; };
       sparkDebt += dx * 0.2; // sparks per pixel of burn
       smokeDebt += dx / 55;   // a wisp of smoke every ~55px
       for (; sparkDebt >= 1; sparkDebt--) {
-        if (S.length >= 260) { sparkDebt = 0; break; }
-        // Born right at the burn edge, on the letter that is catching, and
+        if (S.length >= 360) { sparkDebt = 0; break; }
+        // Born on the letters the edge just crossed, and
         // thrown mostly upward so they stay near it.
         const a = -Math.PI / 2 + (Math.random() - 0.5) * 1.3;
         const v = 0.6 + Math.random() * 1.5;
+        const at = along();
         S.push({
-          x: edge + (Math.random() - 0.5) * 4,
+          x: at.x + (Math.random() - 0.5) * 4,
           y: r.top - cr.top + r.height * (0.3 + Math.random() * 0.55),
           vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-          life: 0, max: 30 + Math.random() * 30, size: 1.2 + Math.random() * 1.8,
+          life: at.age, max: 30 + Math.random() * 30, size: 1.2 + Math.random() * 1.8,
         });
       }
       for (; smokeDebt >= 1; smokeDebt--) {
         if (M.length >= 90) { smokeDebt = 0; break; }
         M.push({
-          x: edge,
+          x: along().x,
           y: r.top - cr.top + r.height * (0.3 + Math.random() * 0.4),
           vx: (Math.random() - 0.5) * 0.4, vy: -0.35 - Math.random() * 0.5,
           life: 0, max: 90 + Math.random() * 60, size: r.height * (0.25 + Math.random() * 0.25),
