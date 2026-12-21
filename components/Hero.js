@@ -1,6 +1,7 @@
 "use client";
 import { motion, useScroll, useTransform } from "motion/react";
 import EmberField from "./EmberField";
+import WordmarkGlitch from "./WordmarkGlitch";
 
 const word = "SykoNaught".split("");
 // Space after each letter (em), measured from the Metal Mania outlines so every
@@ -24,13 +25,16 @@ export default function Hero() {
           Game Dev · Marketing · Web · Experiments
         </p>
 
-        <h1 data-ember-wall className="hero-wordmark font-display text-[clamp(4.2rem,16vw,15rem)] leading-[0.82]" aria-label="SykoNaught">
-          {word.map((ch, i) => (
-            <span key={i} aria-hidden="true" className="hero-in inline-block" style={{ "--d": `${0.05 + i * 0.035}s`, marginRight: `${kern[i]}em` }}>
-              {ch}
-            </span>
-          ))}
-        </h1>
+        <div className="relative">
+          <h1 data-ember-wall className="hero-wordmark font-display text-[clamp(4.2rem,16vw,15rem)] leading-[0.82]" aria-label="SykoNaught">
+            {word.map((ch, i) => (
+              <span key={i} aria-hidden="true" className="hero-in inline-block" style={{ "--d": `${0.05 + i * 0.035}s`, marginRight: `${kern[i]}em` }}>
+                {ch}
+              </span>
+            ))}
+          </h1>
+          <WordmarkGlitch target="[data-ember-wall]" />
+        </div>
       </motion.div>
 
       <motion.div
