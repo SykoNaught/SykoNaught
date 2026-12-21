@@ -10,7 +10,7 @@ export default function Footer() {
         <div className="flex flex-col gap-6 border-t border-white/10 pt-8 font-mono text-[11px] uppercase tracking-[0.25em] text-smoke md:flex-row md:items-center md:justify-between">
           <p className="flex items-center gap-4">
             <Link href="/" aria-label="SykoNaught home" className="group flex items-center gap-4 text-stone transition-colors hover:text-blood">
-              <Logo className="h-7 w-7" />
+              <Logo animated className="h-7 w-7" />
               <span className="font-display text-lg normal-case tracking-wide">SykoNaught</span>
             </Link>
             <span>&copy; {new Date().getFullYear()}</span>
