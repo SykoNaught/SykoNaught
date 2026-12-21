@@ -1,10 +1,9 @@
 "use client";
 import { useEffect, useRef } from "react";
 
-// A rare, very subtle pixel glitch on the hero wordmark. Every 8 to 12 seconds a
-// single thin slice of the word breaks into fine pixel blocks, nudges one block
-// sideways (now and then with a faint ember-red ghost) and snaps back within a
-// few frames. The real <h1> stays in place for layout, screen readers and the
+// An occasional, subtle pixel glitch on the hero wordmark. Every 5 to 7 seconds
+// one or two thin slices of the word break into pixel blocks, shift sideways
+// (often with a faint ember-red ghost) and snap back within a few frames. The real <h1> stays in place for layout, screen readers and the
 // ember collision map; it is only hidden for the few frames a burst lasts, while
 // this canvas draws the glitched copy. Paused in a hidden tab or once the hero
 // has scrolled away. It deliberately ignores the OS reduced-motion setting.
@@ -70,17 +69,17 @@ export default function WordmarkGlitch({ target }) {
       const { W, H, base, sM, sB, top, bot, mid, big, redM, redB } = art;
       ctx.clearRect(0, 0, W, H);
       ctx.drawImage(base, 0, 0);
-      // Usually one slice; only occasionally a second.
-      const n = Math.random() < 0.85 ? 1 : 2;
+      // Usually one slice; fairly often a second.
+      const n = Math.random() < 0.6 ? 1 : 2;
       for (let q = 0; q < n; q++) {
-        const fine = Math.random() < 0.9;
+        const fine = Math.random() < 0.75;
         const src = fine ? mid : big, red = fine ? redM : redB, st = fine ? sM : sB;
         const ya = Math.round((top + Math.random() * (bot - top)) / st) * st;
-        const hh = st;
-        const dx = (Math.random() < 0.5 ? -1 : 1) * st;
+        const hh = Math.random() < 0.3 ? st * 2 : st;
+        const dx = (Math.random() < 0.5 ? -1 : 1) * st * (Math.random() < 0.35 ? 2 : 1);
         ctx.clearRect(0, ya, W, hh);
-        if (Math.random() < 0.2) {
-          ctx.globalAlpha = 0.2;
+        if (Math.random() < 0.35) {
+          ctx.globalAlpha = 0.3;
           ctx.drawImage(red, 0, ya, W, hh, dx + (dx >= 0 ? st : -st), ya, W, hh);
           ctx.globalAlpha = 1;
         }
@@ -94,14 +93,14 @@ export default function WordmarkGlitch({ target }) {
       if (el) el.style.visibility = "";
     };
 
-    // One burst: 2 to 3 frames at ~30fps; rarely a quick second one.
+    // One burst: 3 to 4 frames at ~30fps; sometimes a quick second one.
     const burst = (frames, again) => {
       let i = 0;
       const tick = () => {
         if (!alive) return;
         if (i++ >= frames) {
           end();
-          if (again) timer = setTimeout(() => burst(2, false), 140);
+          if (again) timer = setTimeout(() => burst(3, false), 140);
           else schedule();
           return;
         }
@@ -112,20 +111,20 @@ export default function WordmarkGlitch({ target }) {
       tick();
     };
 
-    const schedule = (ms = 8000 + Math.random() * 4000) => {
+    const schedule = (ms = 5000 + Math.random() * 2000) => {
       timer = setTimeout(() => {
         if (!alive) return;
         if (document.hidden || window.scrollY > 400) return schedule(1500);
         if (dirty) { art = build(); dirty = false; }
         if (!art) return schedule();
-        burst(2 + Math.floor(Math.random() * 2), Math.random() < 0.12);
+        burst(3 + Math.floor(Math.random() * 2), Math.random() < 0.2);
       }, ms);
     };
 
     const onResize = () => { dirty = true; };
     window.addEventListener("resize", onResize);
     // First glitch only after the intro has landed and the font is in.
-    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => alive && schedule(5000));
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => alive && schedule(3500));
 
     return () => {
       alive = false;
