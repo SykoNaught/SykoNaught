@@ -2,7 +2,9 @@ import SocialIcon from "@/components/SocialIcon";
 
 // The header's channel links as one segmented pill: brand mark + name (just the
 // mark on small phones). `hover` lists the hover effects, joined with "+":
-//   fill  – a soft, slightly see-through cream panel wipes up, text turns dark
+//   fill  – a half see-through cream panel wipes up; the text turns black and
+//           semibold so it stays readable on it (a monospace font, so the
+//           heavier weight doesn't change the width)
 //   ember – the mark turns ember red and lifts, a thin red line grows along the bottom
 //   roll  – the name rolls up and a fresh copy rolls in, the mark grows slightly
 export const channels = [
@@ -23,11 +25,11 @@ export default function SocialPill({ hover = "fill+ember+roll" }) {
             rel="noopener noreferrer"
             aria-label={l.label}
             className={`group/s relative flex items-center gap-2.5 px-3.5 py-2.5 font-mono text-[10px] uppercase tracking-[0.25em] text-bone/60 transition-colors duration-300 sm:px-5 ${
-              fx.has("fill") ? "hover:text-void" : "hover:text-stone"
+              fx.has("fill") ? "hover:font-semibold hover:text-black" : "hover:text-stone"
             } ${fx.has("roll") && !fx.has("fill") ? "hover:bg-white/[0.06]" : ""}`}
           >
             {fx.has("fill") && (
-              <span aria-hidden="true" className="absolute inset-0 origin-bottom scale-y-0 bg-bone/75 transition-transform duration-500 ease-out-expo group-hover/s:scale-y-100" />
+              <span aria-hidden="true" className="absolute inset-0 origin-bottom scale-y-0 bg-bone/55 transition-transform duration-500 ease-out-expo group-hover/s:scale-y-100" />
             )}
             {fx.has("ember") && (
               <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-px scale-x-0 bg-ember transition-transform duration-500 ease-out-expo group-hover/s:scale-x-100" />
