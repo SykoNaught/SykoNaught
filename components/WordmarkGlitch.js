@@ -5,7 +5,7 @@ import { useEffect, useRef } from "react";
 // one or two thin slices of the word break into pixel blocks, shift sideways
 // (often with a faint ember-red ghost), easing out and back over about half a
 // second. The real <h1> stays put for layout, screen readers and the ember
-// collision map; during a burst only the torn rows are masked out of it. Paused
+// collision map; during a burst only the torn rows are clipped out of it. Paused
 // in a hidden tab or once the hero has scrolled away. It deliberately ignores
 // the OS reduced-motion setting.
 export default function WordmarkGlitch({ target }) {
@@ -53,25 +53,32 @@ export default function WordmarkGlitch({ target }) {
         for (let j = y; j < y + s && j < H; j += 2) for (let i = x; i < x + s && i < W; i += 2) { t++; if (px[(j * W + i) * 4 + 3] > 128) n++; }
         return t ? n / t : 0;
       };
+      // Small square pixels with a hairline gap and a little brightness
+      // variation, so the torn strips read clearly as pixels, not as blocks.
       const grid = (s, color) => {
         const k = layer(), o = k.getContext("2d");
         o.fillStyle = color;
-        for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) if (cover(x, y, s) > 0.4) o.fillRect(x, y, s, s);
+        const g = s >= 5 ? 1 : 0;
+        for (let y = 0; y < H; y += s) for (let x = 0; x < W; x += s) if (cover(x, y, s) > 0.4) {
+          o.globalAlpha = 0.72 + Math.random() * 0.28;
+          o.fillRect(x, y, s - g, s - g);
+        }
+        o.globalAlpha = 1;
         return k;
       };
-      const sM = Math.max(2, Math.round(size * 0.03 * d)), sB = Math.max(3, Math.round(size * 0.045 * d));
+      const sM = Math.max(3, Math.round(size * 0.014 * d)), sB = Math.max(4, Math.round(size * 0.022 * d));
       return {
-        W, H, P, d, sM, sB, top: P * d + er.height * d * 0.02, bot: P * d + er.height * d * 1.02,
+        W, H, P, d, sM, sB, unit: size * 0.03 * d, top: P * d + er.height * d * 0.02, bot: P * d + er.height * d * 1.02,
         mid: grid(sM, cs.color), big: grid(sB, cs.color), redM: grid(sM, "#ff3b2f"), redB: grid(sB, "#ff3b2f"),
       };
     };
 
     // A burst picks one or two slices and holds them for the whole burst, easing
     // their shift out and back so it reads as a slow tear rather than a flicker.
-    // The real <h1> never moves: a CSS mask hides just the torn rows, and the
+    // The real <h1> never moves: a clip-path cuts out just the torn rows, and the
     // canvas draws only the displaced pixel strips on top.
     const pick = () => {
-      const { sM, sB, top, bot } = art;
+      const { sM, sB, top, bot, unit } = art;
       const n = Math.random() < 0.6 ? 1 : 2;
       return Array.from({ length: n }, () => {
         const fine = Math.random() < 0.75;
@@ -79,7 +86,8 @@ export default function WordmarkGlitch({ target }) {
         return {
           fine, st,
           ya: Math.round((top + Math.random() * (bot - top)) / st) * st,
-          hh: Math.random() < 0.3 ? st * 2 : st,
+          // Strip height: one or two "units", made of several rows of pixels.
+          hh: Math.max(2, Math.round(((Math.random() < 0.3 ? 2 : 1) * unit) / st)) * st,
           dir: Math.random() < 0.5 ? -1 : 1,
           amp: Math.random() < 0.35 ? 2 : 1,
           ghost: Math.random() < 0.35,
@@ -88,13 +96,13 @@ export default function WordmarkGlitch({ target }) {
     };
 
     const frame = (slices, k, frames) => {
-      const { W, H, P, d, mid, big, redM, redB } = art;
+      const { W, H, P, d, mid, big, redM, redB, unit } = art;
       ctx.clearRect(0, 0, W, H);
       const ease = Math.sin((Math.PI * (k + 1)) / (frames + 1)); // 0 → 1 → 0
       const bands = [];
       for (const s of slices) {
         const src = s.fine ? mid : big, red = s.fine ? redM : redB;
-        const dx = s.dir * s.st * Math.max(1, Math.round(s.amp * ease));
+        const dx = s.dir * s.st * Math.max(1, Math.round((s.amp * ease * unit) / s.st));
         if (s.ghost) {
           ctx.globalAlpha = 0.3 * ease;
           ctx.drawImage(red, 0, s.ya, W, s.hh, dx + Math.sign(dx) * s.st, s.ya, W, s.hh);
@@ -104,19 +112,18 @@ export default function WordmarkGlitch({ target }) {
         for (let x = 0; x < W; x += s.st) if (Math.random() < 0.03) ctx.clearRect(x + dx, s.ya, s.st, s.st);
         bands.push([s.ya / d - P, (s.ya + s.hh) / d - P]);
       }
-      // Hide the torn rows of the real word.
-      bands.sort((a, b) => a[0] - b[0]);
-      const stops = ["black 0px"];
-      for (const [a, b] of bands) stops.push(`black ${a}px`, `transparent ${a}px`, `transparent ${b}px`, `black ${b}px`);
-      stops.push("black 100%");
-      const m = `linear-gradient(to bottom, ${stops.join(", ")})`;
-      el.style.maskImage = m;
-      el.style.webkitMaskImage = m;
+      // Cut the torn rows out of the real word. A clip-path (not a mask) so the
+      // parts of letters that hang below the <h1> box (the N and A of Naught)
+      // stay visible: a mask hides everything outside the element's box.
+      const big2 = 100000;
+      let path = `M${-big2} ${-big2}H${big2}V${big2}H${-big2}Z`;
+      for (const [a, b] of bands) path += `M${-big2} ${a}H${big2}V${b}H${-big2}Z`;
+      el.style.clipPath = `path(evenodd, "${path}")`;
     };
 
     const end = () => {
       if (art) ctx.clearRect(0, 0, art.W, art.H);
-      if (el) { el.style.maskImage = ""; el.style.webkitMaskImage = ""; }
+      if (el) el.style.clipPath = "";
     };
 
     // One burst: about half a second (7 to 9 frames at ~16fps); sometimes a
