@@ -6,14 +6,14 @@ import { useEffect, useRef } from "react";
 // sideways (now and then with a faint ember-red ghost) and snaps back within a
 // few frames. The real <h1> stays in place for layout, screen readers and the
 // ember collision map; it is only hidden for the few frames a burst lasts, while
-// this canvas draws the glitched copy. Off for reduced motion, a hidden tab, or
-// once the hero has scrolled away.
+// this canvas draws the glitched copy. Paused in a hidden tab or once the hero
+// has scrolled away. It deliberately ignores the OS reduced-motion setting.
 export default function WordmarkGlitch({ target }) {
   const ref = useRef(null);
 
   useEffect(() => {
     const cv = ref.current;
-    if (!cv || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!cv) return;
     const wrap = cv.parentElement;
     const ctx = cv.getContext("2d");
     let el = null, art = null, dirty = true, timer = 0, alive = true;
