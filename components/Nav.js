@@ -44,8 +44,8 @@ export default function Nav() {
         className="mx-auto flex max-w-[1600px] items-center justify-between px-6 py-6 md:px-10"
         aria-label="Main"
       >
-        <Link href="/" className="relative z-50 block text-stone transition-colors hover:text-blood" aria-label="SykoNaught home">
-          <Logo className="h-9 w-9" />
+        <Link href="/" className="group relative z-50 block text-stone transition-colors hover:text-blood" aria-label="SykoNaught home">
+          <Logo animated className="h-9 w-9" />
         </Link>
 
         {/* Few enough links to fit on every screen: no menu button needed */}

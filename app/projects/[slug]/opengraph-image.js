@@ -28,7 +28,7 @@ async function Title({ p }) {
         <span style={{ fontWeight: 400, color: "#e0a526" }}>Planner</span>
       </div>
     );
-  if (p.slug === "unfallen") return <img src={await dataUrl("unfallen-logo.png", "image/png")} width={540} height={Math.round((540 * 206) / 1116)} />;
+  if (p.slug === "unfallen") return <img src={await dataUrl("unfallen-logo.png", "image/png")} width={540} height={Math.round((540 * 218) / 1213)} />;
   if (p.slug === "vast-games") return <img src={await dataUrl("vast-games-wordmark.svg", "image/svg+xml")} width={520} height={Math.round(520 / 3.7762)} />;
   return <div style={{ display: "flex", fontFamily: "Metal Mania", fontSize: 130, lineHeight: 0.9, color: C.stone }}>{p.title}</div>;
 }
