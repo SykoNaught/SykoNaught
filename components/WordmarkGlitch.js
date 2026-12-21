@@ -3,10 +3,11 @@ import { useEffect, useRef } from "react";
 
 // An occasional, subtle pixel glitch on the hero wordmark. Every 5 to 7 seconds
 // one or two thin slices of the word break into pixel blocks, shift sideways
-// (often with a faint ember-red ghost) and snap back within a few frames. The real <h1> stays in place for layout, screen readers and the
-// ember collision map; it is only hidden for the few frames a burst lasts, while
-// this canvas draws the glitched copy. Paused in a hidden tab or once the hero
-// has scrolled away. It deliberately ignores the OS reduced-motion setting.
+// (often with a faint ember-red ghost), easing out and back over about half a
+// second. The real <h1> stays put for layout, screen readers and the ember
+// collision map; during a burst only the torn rows are masked out of it. Paused
+// in a hidden tab or once the hero has scrolled away. It deliberately ignores
+// the OS reduced-motion setting.
 export default function WordmarkGlitch({ target }) {
   const ref = useRef(null);
 
@@ -60,64 +61,89 @@ export default function WordmarkGlitch({ target }) {
       };
       const sM = Math.max(2, Math.round(size * 0.03 * d)), sB = Math.max(3, Math.round(size * 0.045 * d));
       return {
-        W, H, base, sM, sB, top: P * d + er.height * d * 0.02, bot: P * d + er.height * d * 1.02,
+        W, H, P, d, sM, sB, top: P * d + er.height * d * 0.02, bot: P * d + er.height * d * 1.02,
         mid: grid(sM, cs.color), big: grid(sB, cs.color), redM: grid(sM, "#ff3b2f"), redB: grid(sB, "#ff3b2f"),
       };
     };
 
-    const frame = () => {
-      const { W, H, base, sM, sB, top, bot, mid, big, redM, redB } = art;
-      ctx.clearRect(0, 0, W, H);
-      ctx.drawImage(base, 0, 0);
-      // Usually one slice; fairly often a second.
+    // A burst picks one or two slices and holds them for the whole burst, easing
+    // their shift out and back so it reads as a slow tear rather than a flicker.
+    // The real <h1> never moves: a CSS mask hides just the torn rows, and the
+    // canvas draws only the displaced pixel strips on top.
+    const pick = () => {
+      const { sM, sB, top, bot } = art;
       const n = Math.random() < 0.6 ? 1 : 2;
-      for (let q = 0; q < n; q++) {
+      return Array.from({ length: n }, () => {
         const fine = Math.random() < 0.75;
-        const src = fine ? mid : big, red = fine ? redM : redB, st = fine ? sM : sB;
-        const ya = Math.round((top + Math.random() * (bot - top)) / st) * st;
-        const hh = Math.random() < 0.3 ? st * 2 : st;
-        const dx = (Math.random() < 0.5 ? -1 : 1) * st * (Math.random() < 0.35 ? 2 : 1);
-        ctx.clearRect(0, ya, W, hh);
-        if (Math.random() < 0.35) {
-          ctx.globalAlpha = 0.3;
-          ctx.drawImage(red, 0, ya, W, hh, dx + (dx >= 0 ? st : -st), ya, W, hh);
+        const st = fine ? sM : sB;
+        return {
+          fine, st,
+          ya: Math.round((top + Math.random() * (bot - top)) / st) * st,
+          hh: Math.random() < 0.3 ? st * 2 : st,
+          dir: Math.random() < 0.5 ? -1 : 1,
+          amp: Math.random() < 0.35 ? 2 : 1,
+          ghost: Math.random() < 0.35,
+        };
+      });
+    };
+
+    const frame = (slices, k, frames) => {
+      const { W, H, P, d, mid, big, redM, redB } = art;
+      ctx.clearRect(0, 0, W, H);
+      const ease = Math.sin((Math.PI * (k + 1)) / (frames + 1)); // 0 → 1 → 0
+      const bands = [];
+      for (const s of slices) {
+        const src = s.fine ? mid : big, red = s.fine ? redM : redB;
+        const dx = s.dir * s.st * Math.max(1, Math.round(s.amp * ease));
+        if (s.ghost) {
+          ctx.globalAlpha = 0.3 * ease;
+          ctx.drawImage(red, 0, s.ya, W, s.hh, dx + Math.sign(dx) * s.st, s.ya, W, s.hh);
           ctx.globalAlpha = 1;
         }
-        ctx.drawImage(src, 0, ya, W, hh, dx, ya, W, hh);
-        for (let x = 0; x < W; x += st) if (Math.random() < 0.03) ctx.clearRect(x + dx, ya, st, st);
+        ctx.drawImage(src, 0, s.ya, W, s.hh, dx, s.ya, W, s.hh);
+        for (let x = 0; x < W; x += s.st) if (Math.random() < 0.03) ctx.clearRect(x + dx, s.ya, s.st, s.st);
+        bands.push([s.ya / d - P, (s.ya + s.hh) / d - P]);
       }
+      // Hide the torn rows of the real word.
+      bands.sort((a, b) => a[0] - b[0]);
+      const stops = ["black 0px"];
+      for (const [a, b] of bands) stops.push(`black ${a}px`, `transparent ${a}px`, `transparent ${b}px`, `black ${b}px`);
+      stops.push("black 100%");
+      const m = `linear-gradient(to bottom, ${stops.join(", ")})`;
+      el.style.maskImage = m;
+      el.style.webkitMaskImage = m;
     };
 
     const end = () => {
       if (art) ctx.clearRect(0, 0, art.W, art.H);
-      if (el) el.style.visibility = "";
+      if (el) { el.style.maskImage = ""; el.style.webkitMaskImage = ""; }
     };
 
-    // One burst: 3 to 4 frames at ~30fps; sometimes a quick second one.
+    // One burst: about half a second (7 to 9 frames at ~16fps); sometimes a
+    // second, shorter one just after.
     const burst = (frames, again) => {
-      let i = 0;
+      const slices = pick();
+      let k = 0;
       const tick = () => {
         if (!alive) return;
-        if (i++ >= frames) {
+        if (k >= frames) {
           end();
-          if (again) timer = setTimeout(() => burst(3, false), 140);
+          if (again) timer = setTimeout(() => burst(5, false), 220);
           else schedule();
           return;
         }
-        frame();
-        timer = setTimeout(tick, 33);
+        frame(slices, k++, frames);
+        timer = setTimeout(tick, 60);
       };
-      el.style.visibility = "hidden";
       tick();
     };
-
     const schedule = (ms = 5000 + Math.random() * 2000) => {
       timer = setTimeout(() => {
         if (!alive) return;
         if (document.hidden || window.scrollY > 400) return schedule(1500);
         if (dirty) { art = build(); dirty = false; }
         if (!art) return schedule();
-        burst(3 + Math.floor(Math.random() * 2), Math.random() < 0.2);
+        burst(7 + Math.floor(Math.random() * 3), Math.random() < 0.2);
       }, ms);
     };
 

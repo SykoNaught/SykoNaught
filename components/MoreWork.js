@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import ProjectTitle from "@/components/ProjectTitle";
+import Icon from "@/components/Icon";
 
 // The smaller projects as wide cards, side by side: the project's art with its
 // wordmark over a dark fade, then what it is and the year.
@@ -25,9 +26,9 @@ export default function MoreWork({ projects }) {
                 </h3>
                 <p className="mt-4 font-mono text-[11px] uppercase tracking-[0.25em] text-smoke">{p.kicker}</p>
               </div>
-              <span className="flex shrink-0 items-baseline gap-3 font-mono text-[11px] text-smoke">
+              <span className="flex shrink-0 items-center gap-3 font-mono text-[11px] text-smoke">
                 {p.year}
-                <span className="text-bone/40 transition-all duration-500 ease-out-expo group-hover:translate-x-1 group-hover:text-ember">&rarr;</span>
+                <Icon name="right" className="h-4 w-4 text-bone/40 transition-all duration-500 ease-out-expo group-hover:translate-x-1 group-hover:text-ember" />
               </span>
             </div>
           </Link>

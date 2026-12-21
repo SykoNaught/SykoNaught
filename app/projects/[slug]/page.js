@@ -7,6 +7,7 @@ import LazyVideo from "@/components/LazyVideo";
 import { projects, getProject, nextProject } from "@/lib/projects";
 import ProjectTitle from "@/components/ProjectTitle";
 import Gallery from "@/components/Gallery";
+import Icon from "@/components/Icon";
 import { SITE, PERSON_ID, pageMeta, JsonLd, jsonLd } from "@/lib/seo";
 
 export function generateStaticParams() {
@@ -82,7 +83,7 @@ export default async function ProjectPage({ params }) {
         )}
         <div className="relative mx-auto flex h-full max-w-[1600px] flex-col justify-end px-6 pb-14 md:px-10 md:pb-20">
           <Reveal>
-            <Link href="/" className="font-mono text-[11px] uppercase tracking-[0.3em] text-bone/60 transition-colors hover:text-stone">&larr; Home</Link>
+            <Link href="/" className="group inline-flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.3em] text-bone/60 transition-colors hover:text-stone"><Icon name="left" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-1" />Home</Link>
             <p className="mt-10 font-mono text-[11px] uppercase tracking-[0.35em]" style={{ color: p.accent }}>
               {p.kicker}{p.client ? ` · ${p.client}` : ""}
             </p>
@@ -102,7 +103,7 @@ export default async function ProjectPage({ params }) {
               {p.links.map((l) => (
                 <li key={l.href}>
                   <a href={l.href} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-2 text-lg text-stone underline decoration-white/20 underline-offset-4 transition-colors hover:decoration-ember">
-                    {l.label} <span className="transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5">&#8599;</span>
+                    {l.label}<Icon name="external" className="h-4 w-4 text-bone/60 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
                   </a>
                 </li>
               ))}
@@ -139,13 +140,13 @@ export default async function ProjectPage({ params }) {
               </p>
               <span className="inline-flex items-center gap-4 rounded-full border border-bone/40 bg-void/50 py-2 pl-6 pr-2 font-mono text-[11px] uppercase tracking-[0.3em] text-stone backdrop-blur transition-colors duration-500 group-hover:border-bone group-hover:bg-bone group-hover:text-void">
                 View project
-                <span className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-void transition-transform duration-500 ease-out-expo group-hover:translate-x-1" style={{ background: next.accent }}>&rarr;</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full text-void transition-transform duration-500 ease-out-expo group-hover:translate-x-1" style={{ background: next.accent }}><Icon name="right" className="h-4 w-4" strokeWidth={1.75} /></span>
               </span>
             </div>
           </div>
         </Link>
         {/* A way home from the bottom, so nobody has to scroll back up */}
-        <Link href="/" className="mt-8 inline-block font-mono text-[11px] uppercase tracking-[0.3em] text-bone/60 transition-colors hover:text-stone">&larr; Home</Link>
+        <Link href="/" className="group mt-8 inline-flex items-center gap-2.5 font-mono text-[11px] uppercase tracking-[0.3em] text-bone/60 transition-colors hover:text-stone"><Icon name="left" className="h-3.5 w-3.5 transition-transform duration-300 group-hover:-translate-x-1" />Home</Link>
       </div>
     </article>
   );

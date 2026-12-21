@@ -1,16 +1,17 @@
 "use client";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import SocialIcon from "@/components/SocialIcon";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { motion } from "motion/react";
 
-// The SN mark links home, so the nav only needs Projects plus the channels
+// The SN mark links home, so the nav only needs the channels. (The projects
+// page is hidden for now: all five projects are on the home page.)
 const links = [
-  // The projects page is hidden for now: all five projects are on the home page.
-  { href: "https://www.youtube.com/@sykonaught", label: "YouTube", external: true },
-  { href: "https://www.tiktok.com/@sykonaught", label: "TikTok", external: true },
-  { href: "https://x.com/sykonaught_x", label: "X", external: true },
+  { href: "https://www.youtube.com/@sykonaught", label: "YouTube", icon: "youtube" },
+  { href: "https://www.tiktok.com/@sykonaught", label: "TikTok", icon: "tiktok" },
+  { href: "https://x.com/sykonaught_x", label: "X", icon: "x" },
 ];
 
 export default function Nav() {
@@ -48,25 +49,25 @@ export default function Nav() {
           <Logo animated className="h-9 w-9" />
         </Link>
 
-        {/* Few enough links to fit on every screen: no menu button needed */}
-        <ul className="flex items-center gap-4 sm:gap-6 md:gap-10">
-          {links.map((l, i) => {
-            const active = !l.external && (path === l.href || path.startsWith(l.href + "/"));
-            return (
-              <li key={l.href} className={`flex items-center ${i > 0 && l.external && !links[i - 1]?.external ? "border-l border-white/15 pl-4 sm:pl-6 md:pl-10" : ""}`}>
-                <Link
-                  href={l.href}
-                  {...(l.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                  className={`group relative whitespace-nowrap font-mono text-[10px] uppercase tracking-[0.16em] sm:tracking-[0.3em] transition-colors hover:text-stone md:text-[11px] ${l.external ? "text-bone/45" : "text-bone/70"}`}
-                >
-                  <span className={active ? "text-stone" : ""}>{l.label}{l.external ? " \u2197" : ""}</span>
-                  <span className={`absolute -bottom-2 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-ember transition-opacity duration-300 ${active ? "opacity-100" : "opacity-0 group-hover:opacity-60"}`} />
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      </motion.nav>
+        {/* The channels as one segmented pill: brand mark + name (just the
+            mark on small phones). */}
+        <ul className="flex items-center divide-x divide-white/10 rounded-full border border-white/15 bg-void/50 backdrop-blur">
+          {links.map((l) => (
+            <li key={l.href}>
+              <a
+                href={l.href}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={l.label}
+                className="flex items-center gap-2.5 px-3.5 py-2.5 font-mono text-[10px] uppercase tracking-[0.25em] text-bone/60 transition-colors duration-300 hover:text-stone sm:px-5"
+              >
+                <SocialIcon name={l.icon} className="h-3.5 w-3.5" />
+                {/* Negative margin cancels the letter-spacing after the last letter, so the label sits centred */}
+                <span className="-mr-[0.25em] hidden sm:inline">{l.label}</span>
+              </a>
+            </li>
+          ))}
+        </ul>      </motion.nav>
     </header>
   );
 }

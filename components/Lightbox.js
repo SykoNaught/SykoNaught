@@ -1,5 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import Icon from "@/components/Icon";
 
 // Full-screen viewer for a project's gallery. No library: pointer events
 // handle pinch zoom, double-tap zoom, panning and swiping on phones, and the
@@ -244,7 +246,9 @@ export default function Lightbox({ items, index, onIndex, onClose }) {
   const ease = "transform 380ms cubic-bezier(0.16,1,0.3,1)";
   const item = items[index];
 
-  return (
+  // Rendered into <body> so no parent stacking context (transforms on the
+  // page sections) can trap it under the fixed header.
+  return createPortal(
     <div
       role="dialog"
       aria-modal="true"
@@ -316,10 +320,10 @@ export default function Lightbox({ items, index, onIndex, onClose }) {
           ref={closeBtn}
           type="button"
           onClick={onClose}
-          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-void/60 text-lg text-stone transition-colors hover:border-bone hover:bg-bone hover:text-void"
+          className="pointer-events-auto flex h-11 w-11 items-center justify-center rounded-full border border-white/20 bg-void/60 text-stone transition-colors hover:border-bone hover:bg-bone hover:text-void"
           aria-label="Close"
         >
-          &times;
+          <Icon name="close" className="h-[18px] w-[18px]" />
         </button>
       </div>
       {n > 1 && (
@@ -331,7 +335,8 @@ export default function Lightbox({ items, index, onIndex, onClose }) {
       <p className={`pointer-events-none absolute inset-x-0 bottom-0 px-5 pb-5 text-center text-sm text-bone/60 transition-opacity duration-300 md:pb-7 ${ui && !zoomed ? "opacity-100" : "opacity-0"}`}>
         {item?.alt}
       </p>
-    </div>
+    </div>,
+    document.body
   );
 }
 
@@ -342,9 +347,9 @@ function Arrow({ dir, disabled, onClick, show }) {
       onClick={onClick}
       disabled={disabled}
       aria-label={dir < 0 ? "Previous image" : "Next image"}
-      className={`absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-void/60 text-lg text-stone transition-all hover:border-bone hover:bg-bone hover:text-void disabled:pointer-events-none disabled:opacity-0 md:flex ${dir < 0 ? "left-6" : "right-6"} ${show ? "opacity-100" : "opacity-0"}`}
+      className={`absolute top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-white/20 bg-void/60 text-stone transition-all hover:border-bone hover:bg-bone hover:text-void disabled:pointer-events-none disabled:opacity-0 md:flex ${dir < 0 ? "left-6" : "right-6"} ${show ? "opacity-100" : "opacity-0"}`}
     >
-      {dir < 0 ? "←" : "→"}
+      <Icon name={dir < 0 ? "left" : "right"} className="h-[18px] w-[18px]" />
     </button>
   );
 }

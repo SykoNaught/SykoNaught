@@ -1,6 +1,7 @@
 import { socials } from "@/lib/projects";
 import Link from "next/link";
 import Logo from "@/components/Logo";
+import Icon from "@/components/Icon";
 
 export default function Footer() {
   return (
@@ -17,7 +18,7 @@ export default function Footer() {
           <ul className="flex gap-8">
             {socials.map((s) => (
               <li key={s.label}>
-                <a href={s.href} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-stone">{s.label} &#8599;</a>
+                <a href={s.href} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-1.5 transition-colors hover:text-stone">{s.label}<Icon name="external" className="h-3 w-3 transition-transform duration-300 group-hover:-translate-y-px group-hover:translate-x-px" /></a>
               </li>
             ))}
           </ul>

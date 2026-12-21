@@ -5,6 +5,7 @@ import Image from "next/image";
 import { motion, useMotionTemplate, useScroll, useSpring, useTransform } from "motion/react";
 import LazyVideo from "./LazyVideo";
 import ProjectTitle from "@/components/ProjectTitle";
+import Icon from "@/components/Icon";
 
 // Featured projects as one pinned, full-screen stage. Scrolling holds each
 // project on screen for a beat, then the next one rises out of the bottom of
@@ -113,7 +114,7 @@ function Panel({ project: p, index: i, total, u }) {
               {/* A real button so it's obvious the whole panel opens the project */}
               <span className="mt-8 inline-flex items-center gap-4 rounded-full border border-bone/40 bg-void/50 py-2 pl-6 pr-2 font-mono text-[11px] uppercase tracking-[0.3em] text-stone backdrop-blur transition-colors duration-500 group-hover:border-bone group-hover:bg-bone group-hover:text-void">
                 View project
-                <span className="flex h-9 w-9 items-center justify-center rounded-full text-lg text-void transition-transform duration-500 ease-out-expo group-hover:translate-x-1" style={{ background: p.accent }}>&rarr;</span>
+                <span className="flex h-9 w-9 items-center justify-center rounded-full text-void transition-transform duration-500 ease-out-expo group-hover:translate-x-1" style={{ background: p.accent }}><Icon name="right" className="h-4 w-4" strokeWidth={1.75} /></span>
               </span>
             </div>
           </motion.div>

@@ -5,6 +5,7 @@ import Reveal from "@/components/Reveal";
 import ParallaxImage from "@/components/ParallaxImage";
 import LazyVideo from "@/components/LazyVideo";
 import Lightbox from "@/components/Lightbox";
+import Icon from "@/components/Icon";
 
 // A project's gallery. Every image (and the clip) opens in the full-screen viewer.
 export default function Gallery({ items, accent, title }) {
@@ -66,9 +67,7 @@ function Open({ onClick, label }) {
       className="group/open absolute inset-0 z-10 cursor-zoom-in focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-bone"
     >
       <span className="absolute right-3 top-3 flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-void/60 text-stone opacity-0 backdrop-blur transition-opacity duration-300 group-hover/open:opacity-100 group-focus-visible/open:opacity-100 max-md:opacity-80">
-        <svg width="14" height="14" viewBox="0 0 14 14" fill="none" stroke="currentColor" strokeWidth="1.4" aria-hidden="true">
-          <path d="M8.5 1.5h4v4M5.5 12.5h-4v-4M12.5 1.5 8 6M1.5 12.5 6 8" />
-        </svg>
+        <Icon name="expand" className="h-4 w-4" />
       </span>
     </button>
   );
