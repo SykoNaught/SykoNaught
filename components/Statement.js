@@ -6,7 +6,7 @@ import { motion, useMotionValue, useMotionValueEvent, useScroll, useSpring, useT
 // in word by word: an ember edge runs across each word leaving it charred then
 // lit, with a steady stream of sparks and a little smoke off the edge. The last word lights just as the section ends, so the
 // page moves straight on to the projects with no dead scrolling.
-const text = "I help to give our games and the studio behind them a face: the brand, marketing and online presence. Outside of that, I also work on solo games, tools, living visuals and AI that listens, learns, and maybe one day even feels.";
+const text = "I help to give our games and the studio behind them a face: the brand, marketing and online presence. Outside of that, I also work on solo games, tools, living visuals and a growing body of AI projects, exploring what it can hear, understand and become.";
 const hot = new Set(["face:"]);
 // A ragged burn edge: a block that is solid on the left half and clear on the
 // right, with the boundary torn up by noise. Each word gets its own seed so no
