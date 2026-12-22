@@ -15,6 +15,10 @@ export const channels = [
 
 export default function SocialPill({ hover = "fill+ember+roll" }) {
   const fx = new Set(hover.split("+"));
+  // Every moving part has will-change-transform, so it stays on its own layer
+  // the whole time. Without it the browser drops the layer when a transition
+  // ends and re-snaps it to the pixel grid: TikTok sits on a half pixel, so its
+  // red line visibly twitched just after the hover finished.
   return (
     <ul className="flex items-center divide-x divide-white/10 overflow-hidden rounded-full border border-white/15 bg-void/50 backdrop-blur">
       {channels.map((l) => (
@@ -29,21 +33,21 @@ export default function SocialPill({ hover = "fill+ember+roll" }) {
             } ${fx.has("roll") && !fx.has("fill") ? "hover:bg-white/[0.06]" : ""}`}
           >
             {fx.has("fill") && (
-              <span aria-hidden="true" className="absolute inset-0 origin-bottom scale-y-0 bg-bone/55 transition-transform duration-500 ease-out-expo group-hover/s:scale-y-100" />
+              <span aria-hidden="true" className="absolute inset-0 origin-bottom scale-y-0 bg-bone/55 will-change-transform transition-transform duration-500 ease-out-expo group-hover/s:scale-y-100" />
             )}
             {fx.has("ember") && (
-              <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-px scale-x-0 bg-ember transition-transform duration-500 ease-out-expo group-hover/s:scale-x-100" />
+              <span aria-hidden="true" className="absolute inset-x-3 bottom-0 h-px scale-x-0 bg-ember will-change-transform transition-transform duration-500 ease-out-expo group-hover/s:scale-x-100" />
             )}
             <SocialIcon
               name={l.icon}
-              className={`relative h-3.5 w-3.5 transition-all duration-300 ease-out-expo ${
+              className={`relative h-3.5 w-3.5 will-change-transform transition-all duration-300 ease-out-expo ${
                 fx.has("ember") ? "group-hover/s:-translate-y-px group-hover/s:text-ember" : ""
               } ${fx.has("roll") ? "group-hover/s:scale-110" : ""}`}
             />
             {fx.has("roll") ? (
               <span className="relative -mr-[0.25em] hidden h-[1.2em] overflow-hidden leading-[1.2em] sm:block">
-                <span className="block transition-transform duration-500 ease-out-expo group-hover/s:-translate-y-full">{l.label}</span>
-                <span aria-hidden="true" className="absolute left-0 top-full block transition-transform duration-500 ease-out-expo group-hover/s:-translate-y-full">{l.label}</span>
+                <span className="block will-change-transform transition-transform duration-500 ease-out-expo group-hover/s:-translate-y-full">{l.label}</span>
+                <span aria-hidden="true" className="absolute left-0 top-full block will-change-transform transition-transform duration-500 ease-out-expo group-hover/s:-translate-y-full">{l.label}</span>
               </span>
             ) : (
               // Negative margin cancels the letter-spacing after the last letter, so the label sits centred
